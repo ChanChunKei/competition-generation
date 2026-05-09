@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羽毛球号码牌生成器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#eef2f7;font-family:"Microsoft YaHei",sans-serif;padding:30px;}
+.page{display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap;}
+.panel{width:320px;background:#fff;border-radius:24px;padding:25px;box-shadow:0 10px 30px rgba(0,0,0,0.08);}
+.panel h2{font-size:28px;margin-bottom:20px;color:#0b2554;}
+.form-item{margin-bottom:18px;}
+.form-item label{display:block;margin-bottom:8px;font-weight:bold;color:#333;}
+.form-item input, .form-item select{width:100%;padding:12px 14px;border:1px solid #d9d9d9;border-radius:12px;font-size:16px;}
+.btn-group{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+button{border:none;background:#0b2554;color:#fff;padding:12px 18px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:bold;transition:0.2s;}
+button:hover{transform:translateY(-2px);opacity:0.9;}
+.secondary{background:#d4a63d;color:#fff;}
+.card-wrap{flex:1;display:flex;justify-content:center;}
+.card{width:900px;background:#fff;border-radius:35px;overflow:hidden;position:relative;border:12px solid #0b2554;box-shadow:0 20px 50px rgba(0,0,0,0.2);}
+.hole{width:36px;height:36px;background:#fff;border-radius:50%;position:absolute;z-index:10;}
+.hole.tl{ top:18px; left:18px; }
+.hole.tr{ top:18px; right:18px; }
+.hole.bl{ bottom:18px; left:18px; }
+.hole.br{ bottom:18px; right:18px; }
+.top{background:linear-gradient(135deg,#071c44,#123b7a);color:#fff;padding:35px 45px 30px;position:relative;}
+.title{font-size:52px;font-weight:900;letter-spacing:2px;}
+/* 右上角徽章垂直排列，稍微向左调整 */
+.club-container{
+  position:absolute;
+  top:18px;
+  right:52px; /* 继续向左微调，让右上角留白更自然 */
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+}
+.club-logo{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  border:5px solid #d4a63d;
+  overflow:hidden;
+  background:#fff;
+}
+.club-logo img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.club-name{
+  font-size:14px;
+  font-weight:bold;
+  color:#fff;
+  text-align:center;
+  white-space:nowrap;
+}
+.middle{display:flex;padding:40px;align-items:center;gap:40px;}
+.player-photo{width:280px;height:280px;border-radius:25px;object-fit:cover;box-shadow:0 10px 30px rgba(0,0,0,0.15);}
+.info{flex:1;}
+.number{font-size:220px;font-weight:900;color:#0b2554;line-height:0.9;letter-spacing:8px;}
+.name-box{display:flex;align-items:flex-end;gap:24px;margin-top:20px;width:100%;}
+.name-label{flex:0 0 auto;background:#0b2554;color:#fff;padding:10px 24px;border-radius:12px;font-size:28px;font-weight:bold;text-align:center;}
+.name{flex:1;font-size:72px;color:#0b2554;font-weight:900;border-bottom:3px solid #d9d9d9;padding-bottom:10px;text-align:center;}
+.bottom{background:linear-gradient(135deg,#071c44,#0d2d66);color:#fff;display:flex;justify-content:space-around;padding:28px 20px;}
+.item{text-align:center;flex:1;border-right:1px solid rgba(255,255,255,0.2);}
+.item:last-child{border-right:none;}
+.icon{font-size:32px;margin-bottom:10px;}
+.item-title{color:#d4a63d;font-size:22px;margin-bottom:10px;}
+.item-value{font-size:34px;font-weight:bold;}
+@media(max-width:1200px){
+.page{flex-direction:column;}
+.panel{width:100%;}
+.card{width:100%;}
+.middle{flex-direction:column;}
+.number{font-size:140px;text-align:center;}
+.name{font-size:50px;}
+.bottom{flex-direction:column;gap:20px;}
+.item{border:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="panel">
+    <h2>号码牌生成器</h2>
+    <div class="form-item"><label>选手姓名</label><input id="inputName" value="小帅"></div>
+    <div class="form-item"><label>参赛编号</label><input id="inputNumber" value="318"></div>
+    <div class="form-item"><label>参赛项目</label>
+      <select id="inputEvent">
+        <option>混双</option><option>男双</option><option>女双</option><option>男单</option><option>女单</option>
+      </select>
+    </div>
+    <div class="form-item"><label>比赛日期</label><input id="inputDate" value="2026年5月9日"></div>
+    <div class="form-item"><label>比赛地点</label><input id="inputPlace" value="柏力羽毛球馆"></div>
+    <div class="form-item"><label>选手头像</label><input type="file" id="uploadPhoto"></div>
+    <div class="btn-group">
+      <button onclick="updateCard()">更新内容</button>
+      <button class="secondary" onclick="randomNumber()">随机编号</button>
+      <button onclick="downloadImage()">导出PNG</button>
+    </div>
+  </div>
+
+  <div class="card-wrap">
+    <div class="card" id="capture">
+      <div class="hole tl"></div><div class="hole tr"></div><div class="hole bl"></div><div class="hole br"></div>
+
+      <div class="top">
+        <div class="title">羽后搏击俱乐部羽毛球比赛</div>
+        <div class="club-container">
+          <div class="club-logo">
+            <img id="logoImg" alt="俱乐部LOGO">
+          </div>
+          <div class="club-name">羽后搏击俱乐部</div>
+        </div>
+      </div>
+
+      <div class="middle">
+        <img id="playerImg" class="player-photo" alt="选手头像">
+        <div class="info">
+          <div class="number" id="cardNumber">666</div>
+          <div class="name-box">
+            <div class="name-label">选手姓名</div>
+            <div class="name" id="cardName">小帅</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <div class="item"><div class="icon">🏸</div><div class="item-title">参赛项目</div><div class="item-value" id="cardEvent">混双</div></div>
+        <div class="item"><div class="icon">📅</div><div class="item-title">比赛日期</div><div class="item-value" id="cardDate">2026年5月9日</div></div>
+        <div class="item"><div class="icon">📍</div><div class="item-title">比赛地点</div><div class="item-value" id="cardPlace">柏力羽毛球馆</div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="./logo-data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+const defaultPlayerImageSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f5f7fb"/>
+        <stop offset="100%" stop-color="#dde5f0"/>
+      </linearGradient>
+    </defs>
+    <rect width="560" height="560" rx="36" fill="url(#bg)"/>
+    <circle cx="280" cy="210" r="88" fill="#b8c6da"/>
+    <path d="M130 470c22-92 86-138 150-138s128 46 150 138" fill="#b8c6da"/>
+    <text x="280" y="515" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="34" fill="#5d6f8e">请上传选手头像</text>
+  </svg>
+`;
+const defaultPlayerImage = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(defaultPlayerImageSvg)}`;
+document.getElementById("logoImg").src = window.EMBEDDED_LOGO_DATA_URL || "./icon.png";
+document.getElementById("playerImg").src = defaultPlayerImage;
+function updateCard(){
+  document.getElementById("cardName").innerText = document.getElementById("inputName").value;
+  document.getElementById("cardNumber").innerText = document.getElementById("inputNumber").value;
+  document.getElementById("cardEvent").innerText = document.getElementById("inputEvent").value;
+  document.getElementById("cardDate").innerText = document.getElementById("inputDate").value;
+  document.getElementById("cardPlace").innerText = document.getElementById("inputPlace").value;
+}
+function randomNumber(){
+  const num=Math.floor(Math.random()*900)+100;
+  document.getElementById("inputNumber").value=num;
+  updateCard();
+}
+document.getElementById("uploadPhoto").addEventListener("change", function(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(evt){document.getElementById("playerImg").src=evt.target.result;}
+  reader.readAsDataURL(file);
+});
+function downloadImage(){
+  html2canvas(document.getElementById("capture"),{scale:2,useCORS:true,allowTaint:false}).then(canvas=>{
+    const link=document.createElement("a");
+    link.download="羽毛球号码牌.png";
+    link.href=canvas.toDataURL();
+    link.click();
+  }).catch(()=>{
+    alert("导出失败：请使用本地上传的头像图片，避免跨域图片导致导出受限。");
+  });
+}
+</script>
+
+</body>
+</html>
